@@ -1,0 +1,930 @@
+{
+  "nodes": [
+    {
+      "parameters": {
+        "formTitle": "Job Application - ID Verification Required",
+        "formDescription": "Submit your application with ID verification documents. All information is securely processed.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Full Name",
+              "fieldName": "fullName",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Email Address",
+              "fieldType": "email",
+              "fieldName": "emailAddress",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Phone Number",
+              "fieldName": "phoneNumber",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Position Applying For",
+              "fieldName": "positionApplyingFor",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Upload ID Document (PDF or Image)",
+              "fieldType": "file",
+              "fieldName": "idDocument",
+              "multipleFiles": false,
+              "acceptFileTypes": ".pdf, .jpg, .jpeg, .png",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Resume/CV (PDF)",
+              "fieldType": "file",
+              "fieldName": "resumeCv",
+              "multipleFiles": false,
+              "acceptFileTypes": ".pdf",
+              "requiredField": true
+            }
+          ]
+        },
+        "options": {
+          "appendAttribution": false,
+          "respondWithOptions": {
+            "values": {
+              "formSubmittedText": "Thank you! Your application is being verified. You will receive an email notification within 24 hours."
+            }
+          }
+        }
+      },
+      "id": "ba84cad8-a5e2-4005-81c6-e04c51b5168d",
+      "name": "Job Application Form",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.5,
+      "position": [
+        -2064,
+        192
+      ],
+      "webhookId": "8970b596-913a-4dda-a7eb-80c65733a730"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "id-1",
+              "name": "fullName",
+              "value": "={{ $json['Full_Name'] }}",
+              "type": "string"
+            },
+            {
+              "id": "id-2",
+              "name": "email",
+              "value": "={{ $json['Email_Address'] }}",
+              "type": "string"
+            },
+            {
+              "id": "id-3",
+              "name": "phone",
+              "value": "={{ $json['Phone_Number'] }}",
+              "type": "string"
+            },
+            {
+              "id": "id-4",
+              "name": "position",
+              "value": "={{ $json['Position_Applying_For'] }}",
+              "type": "string"
+            },
+            {
+              "id": "id-5",
+              "name": "idDocumentName",
+              "value": "={{ $json['Upload_ID_Document_(PDF_or_Image)'][0].filename }}",
+              "type": "string"
+            },
+            {
+              "id": "id-6",
+              "name": "idDocumentType",
+              "value": "={{ $json['Upload_ID_Document_(PDF_or_Image)'][0].mimetype }}",
+              "type": "string"
+            },
+            {
+              "id": "id-7",
+              "name": "resumeName",
+              "value": "={{ $json['Resume/CV_(PDF)'][0].filename }}",
+              "type": "string"
+            },
+            {
+              "id": "id-8",
+              "name": "applicationDate",
+              "value": "={{ $now.toISO() }}",
+              "type": "string"
+            },
+            {
+              "id": "id-9",
+              "name": "status",
+              "value": "pending_verification",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "6778d5b4-b20e-4800-bddf-5b620faf8539",
+      "name": "Workflow Configuration",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -1840,
+        192
+      ]
+    },
+    {
+      "parameters": {
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "job_applications_raw"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "fullName": "={{ $json.fullName }}",
+            "email": "={{ $json.email }}",
+            "phone": "={{ $json.phone }}",
+            "position": "={{ $json.position }}",
+            "idDocumentName": "={{ $json.idDocumentName }}",
+            "idDocumentType": "={{ $json.idDocumentType }}",
+            "resumeName": "={{ $json.resumeName }}",
+            "applicationDate": "={{ $json.applicationDate }}",
+            "status": "={{ $json.status }}"
+          }
+        },
+        "options": {}
+      },
+      "id": "33fec55e-a1e0-4832-afa4-b1ce9427fe37",
+      "name": "Store Raw Application Data",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        -1616,
+        192
+      ]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict"
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.idDocumentType }}",
+                    "rightValue": "pdf",
+                    "operator": {
+                      "type": "string",
+                      "operation": "contains"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "PDF Documents"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict"
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.idDocumentType }}",
+                    "rightValue": "image/(jpeg|jpg|png)",
+                    "operator": {
+                      "type": "string",
+                      "operation": "regex"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Image Documents"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict"
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.idDocumentType }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "string",
+                      "operation": "notEquals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Other Documents"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "8ee1778d-e8d3-4197-89c7-d60ccf191fe4",
+      "name": "Route by Document Type",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        -1392,
+        176
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "pdf",
+        "binaryPropertyName": "Upload_ID_Document_(PDF_or_Image)",
+        "options": {}
+      },
+      "id": "6df906e9-1fc3-4c10-a3a4-5f2b4935ad37",
+      "name": "Extract from PDF",
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1.1,
+      "position": [
+        -1168,
+        96
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "text",
+        "binaryPropertyName": "Upload_ID_Document_(PDF_or_Image)",
+        "options": {}
+      },
+      "id": "2b217338-d2b1-4bb7-8dfd-e73d85666be7",
+      "name": "Extract from Image",
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1.1,
+      "position": [
+        -1168,
+        288
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Analyze the provided ID document text and verify the following:\n\n1. Extract the full name from the ID document\n2. Extract the date of birth\n3. Extract the ID number\n4. Determine if the document appears to be a valid government-issued ID\n5. Check if the extracted name matches the applicant name: {{ $('Workflow Configuration').item.json.fullName }}\n\nProvide a verification decision (approved/rejected) and detailed reasoning based on your analysis.",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "You are an expert ID verification specialist with extensive experience in analyzing government-issued identification documents. Your role is to carefully examine ID document text, extract key information, and make verification decisions based on document authenticity and name matching."
+        }
+      },
+      "id": "d9c3729a-4fe0-42f4-b095-854da64c1fba",
+      "name": "AI Verification Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        -912,
+        192
+      ]
+    },
+    {
+      "parameters": {
+        "jsonSchemaExample": "{\n  \"verificationStatus\": \"approved or rejected\",\n  \"extractedName\": \"name from ID document\",\n  \"extractedDOB\": \"date of birth\",\n  \"extractedIDNumber\": \"ID number\",\n  \"nameMatch\": \"true or false\",\n  \"documentType\": \"passport, drivers license, national ID, etc\",\n  \"confidenceScore\": \"0-100\",\n  \"reasoning\": \"detailed explanation of verification decision\"\n}",
+        "autoFix": true
+      },
+      "id": "eab3585b-fc4c-4410-a891-e1a5301ccca6",
+      "name": "Verification Output Parser",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        -816,
+        416
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": false,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "id-1",
+              "leftValue": "={{ $json.verificationStatus }}",
+              "rightValue": "approved",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "e170ec62-f297-4ef0-9f35-a581dd3ecdf1",
+      "name": "Check Verification Status",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -448,
+        192
+      ]
+    },
+    {
+      "parameters": {
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "verified_users"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "fullName": "={{ $('Workflow Configuration').item.json.fullName }}",
+            "email": "={{ $('Workflow Configuration').item.json.email }}",
+            "phone": "={{ $('Workflow Configuration').item.json.phone }}",
+            "position": "={{ $('Workflow Configuration').item.json.position }}",
+            "verificationStatus": "={{ $json.verificationStatus }}",
+            "extractedName": "={{ $json.extractedName }}",
+            "extractedDOB": "={{ $json.extractedDOB }}",
+            "extractedIDNumber": "={{ $json.extractedIDNumber }}",
+            "documentType": "={{ $json.documentType }}",
+            "confidenceScore": "={{ $json.confidenceScore }}",
+            "verifiedDate": "={{ $now.toISO() }}"
+          }
+        },
+        "options": {}
+      },
+      "id": "7df6358e-0cf3-4498-a3c2-f67d92b72574",
+      "name": "Store Verified Users",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        -224,
+        48
+      ]
+    },
+    {
+      "parameters": {
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "rejected_applications"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "fullName": "={{ $('Workflow Configuration').item.json.fullName }}",
+            "email": "={{ $('Workflow Configuration').item.json.email }}",
+            "phone": "={{ $('Workflow Configuration').item.json.phone }}",
+            "position": "={{ $('Workflow Configuration').item.json.position }}",
+            "verificationStatus": "={{ $json.verificationStatus }}",
+            "rejectionReason": "={{ $json.reasoning }}",
+            "confidenceScore": "={{ $json.confidenceScore }}",
+            "rejectedDate": "={{ $now.toISO() }}"
+          }
+        },
+        "options": {}
+      },
+      "id": "ce2478ff-100c-45de-bff1-c2179b42be70",
+      "name": "Store Rejected Applications",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        -224,
+        336
+      ]
+    },
+    {
+      "parameters": {
+        "fromEmail": "noreply@jobmarketplace.com",
+        "toEmail": "={{ $('Workflow Configuration').item.json.email }}",
+        "subject": "Application Approved - Welcome to the Job Marketplace!",
+        "html": "=<h2>Congratulations!</h2><p>Dear {{ $('Workflow Configuration').item.json.fullName }},</p><p>Your application for <strong>{{ $('Workflow Configuration').item.json.position }}</strong> has been approved!</p><p>Your ID verification was successful with a confidence score of {{ $json.confidenceScore }}%.</p><p><strong>Next Steps:</strong></p><ul><li>Log in to your account to complete your profile</li><li>Browse available job listings</li><li>Start connecting with employers</li></ul><p>Thank you for joining our marketplace!</p><p>Best regards,<br>Job Marketplace Team</p>",
+        "options": {}
+      },
+      "id": "9bf73d29-b743-4caf-894c-861636fddbc8",
+      "name": "Send Approval Email",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "0eb7f8bf-b9c0-4614-9ae0-76513efa4178"
+    },
+    {
+      "parameters": {
+        "fromEmail": "noreply@jobmarketplace.com",
+        "toEmail": "={{ $('Workflow Configuration').item.json.email }}",
+        "subject": "Application Status Update",
+        "html": "=<h2>Application Update</h2><p>Dear {{ $('Workflow Configuration').item.json.fullName }},</p><p>Thank you for your interest in joining our job marketplace.</p><p>Unfortunately, we were unable to verify your ID document at this time.</p><p><strong>Reason:</strong> {{ $json.reasoning }}</p><p>If you believe this is an error, please contact our support team with a clearer copy of your ID document.</p><p>Best regards,<br>Job Marketplace Team</p>",
+        "options": {}
+      },
+      "id": "acae8171-151e-407c-886d-097e031d7245",
+      "name": "Send Rejection Email",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        384
+      ],
+      "webhookId": "e29e6afc-9b64-45ff-8e74-ab0733274ae9"
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "#job-applications"
+        },
+        "messageType": "block",
+        "blocksUi": "=[\n  {\n    \"type\": \"section\",\n    \"text\": {\n      \"type\": \"mrkdwn\",\n      \"text\": \"*🆕 New Application Processed*\"\n    }\n  },\n  {\n    \"type\": \"section\",\n    \"fields\": [\n      {\n        \"type\": \"mrkdwn\",\n        \"text\": \"*Applicant:*\\n{{ $('Workflow Configuration').item.json.fullName }}\"\n      },\n      {\n        \"type\": \"mrkdwn\",\n        \"text\": \"*Position:*\\n{{ $('Workflow Configuration').item.json.position }}\"\n      },\n      {\n        \"type\": \"mrkdwn\",\n        \"text\": \"*Status:*\\n{{ $json.verificationStatus }}\"\n      },\n      {\n        \"type\": \"mrkdwn\",\n        \"text\": \"*Confidence:*\\n{{ $json.confidenceScore }}%\"\n      }\n    ]\n  },\n  {\n    \"type\": \"section\",\n    \"text\": {\n      \"type\": \"mrkdwn\",\n      \"text\": \"*Document Type:* {{ $json.documentType }}\\n*Name Match:* {{ $json.nameMatch }}\\n\\n{{ $json.reasoning }}\"\n    }\n  }\n]",
+        "otherOptions": {}
+      },
+      "id": "bc5e35c8-9fb5-48af-886e-71aef81a5165",
+      "name": "Notify Admin Team",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.4,
+      "position": [
+        0,
+        192
+      ],
+      "webhookId": "eca47157-8f87-4237-85a2-9b4b517667b4"
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "job-posting",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "6ff9fac5-b4d7-4e6a-a478-51dab94bfb81",
+      "name": "Job Posting API",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -2064,
+        608
+      ],
+      "webhookId": "15caceb7-7242-4e8a-acd1-9dfd06f714f5"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "id-1",
+              "name": "jobId",
+              "value": "={{ $json.body.jobId || 'JOB-' + $now.toMillis() }}",
+              "type": "string"
+            },
+            {
+              "id": "id-2",
+              "name": "title",
+              "value": "={{ $json.body.title }}",
+              "type": "string"
+            },
+            {
+              "id": "id-3",
+              "name": "company",
+              "value": "={{ $json.body.company }}",
+              "type": "string"
+            },
+            {
+              "id": "id-4",
+              "name": "description",
+              "value": "={{ $json.body.description }}",
+              "type": "string"
+            },
+            {
+              "id": "id-5",
+              "name": "location",
+              "value": "={{ $json.body.location }}",
+              "type": "string"
+            },
+            {
+              "id": "id-6",
+              "name": "salary",
+              "value": "={{ $json.body.salary }}",
+              "type": "string"
+            },
+            {
+              "id": "id-7",
+              "name": "employmentType",
+              "value": "={{ $json.body.employmentType }}",
+              "type": "string"
+            },
+            {
+              "id": "id-8",
+              "name": "requirements",
+              "value": "={{ $json.body.requirements }}",
+              "type": "string"
+            },
+            {
+              "id": "id-9",
+              "name": "postedBy",
+              "value": "={{ $json.body.postedBy }}",
+              "type": "string"
+            },
+            {
+              "id": "id-10",
+              "name": "postedDate",
+              "value": "={{ $now.toISO() }}",
+              "type": "string"
+            },
+            {
+              "id": "id-11",
+              "name": "status",
+              "value": "active",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "384184fc-78ef-47d8-954f-5a6b770dc5e3",
+      "name": "Format Job Data",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -1840,
+        608
+      ]
+    },
+    {
+      "parameters": {
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "job_listings"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "jobId": "={{ $json.jobId }}",
+            "title": "={{ $json.title }}",
+            "company": "={{ $json.company }}",
+            "description": "={{ $json.description }}",
+            "location": "={{ $json.location }}",
+            "salary": "={{ $json.salary }}",
+            "employmentType": "={{ $json.employmentType }}",
+            "requirements": "={{ $json.requirements }}",
+            "postedBy": "={{ $json.postedBy }}",
+            "postedDate": "={{ $json.postedDate }}",
+            "status": "={{ $json.status }}"
+          }
+        },
+        "options": {}
+      },
+      "id": "853e9b02-24dc-4baa-bc64-3564350c7ee7",
+      "name": "Store Job Listings",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        -1616,
+        608
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "media-upload",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "b8ffef19-8eb9-44ee-9e64-7b6cb169c0c9",
+      "name": "Media Upload API",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -2064,
+        832
+      ],
+      "webhookId": "2b1a9e63-69b7-454c-8d2e-b51f370067cc"
+    },
+    {
+      "parameters": {
+        "jsCode": "const allowedTypes = ['image/jpeg', 'image/png', 'image/gif', 'video/mp4', 'video/quicktime', 'application/pdf'];\nconst maxSize = 50 * 1024 * 1024; // 50MB\n\nfor (const item of $input.all()) {\n  const body = item.json.body;\n  const binary = item.binary;\n  \n  // Extract file info from binary or body\n  const fileData = binary?.data || {};\n  const fileName = body?.fileName || fileData.fileName || 'unknown';\n  const mimeType = body?.mimeType || fileData.mimeType || 'unknown';\n  const fileSize = body?.fileSize || fileData.fileSize || 0;\n  \n  // Validate file type\n  if (!allowedTypes.includes(mimeType)) {\n    item.json.valid = false;\n    item.json.error = 'Invalid file type. Allowed: images, videos, PDFs';\n    item.json.mediaId = null;\n  }\n  // Validate file size\n  else if (fileSize > maxSize) {\n    item.json.valid = false;\n    item.json.error = 'File too large. Maximum size: 50MB';\n    item.json.mediaId = null;\n  }\n  // Valid file\n  else {\n    item.json.valid = true;\n    item.json.mediaId = 'MEDIA-' + Date.now() + '-' + Math.random().toString(36).substr(2, 9);\n    item.json.fileName = fileName;\n    item.json.mimeType = mimeType;\n    item.json.fileSize = fileSize;\n    item.json.uploadedBy = body?.uploadedBy || 'anonymous';\n    item.json.recipientId = body?.recipientId || null;\n    item.json.uploadDate = new Date().toISOString();\n  }\n}\n\nreturn $input.all();"
+      },
+      "id": "0c8e6d55-3838-4cb1-86ad-5593cc6ec582",
+      "name": "Validate Media File",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -1840,
+        832
+      ]
+    },
+    {
+      "parameters": {
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "media_files"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "mediaId": "={{ $json.mediaId }}",
+            "fileName": "={{ $json.fileName }}",
+            "mimeType": "={{ $json.mimeType }}",
+            "fileSize": "={{ $json.fileSize }}",
+            "uploadedBy": "={{ $json.uploadedBy }}",
+            "recipientId": "={{ $json.recipientId }}",
+            "uploadDate": "={{ $json.uploadDate }}",
+            "valid": "={{ $json.valid }}"
+          }
+        },
+        "options": {}
+      },
+      "id": "e7606dff-0d0c-49ef-b5b9-c7946304e69c",
+      "name": "Store Media Metadata",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        -1616,
+        832
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.example.com/notify-recipient",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"recipientId\": \"{{ $json.recipientId }}\",\n  \"mediaId\": \"{{ $json.mediaId }}\",\n  \"fileName\": \"{{ $json.fileName }}\",\n  \"uploadedBy\": \"{{ $json.uploadedBy }}\",\n  \"message\": \"You have received a new media file\"\n}",
+        "options": {}
+      },
+      "id": "981ccfc7-5a3e-4402-8c6b-ff49297b0c90",
+      "name": "Notify Media Recipient",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        -1392,
+        832
+      ]
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "claude-sonnet-4-5-20250929",
+          "cachedResultName": "Claude Sonnet 4.5"
+        },
+        "options": {}
+      },
+      "id": "862b6224-f0f1-4e74-a83e-efef2c33b999",
+      "name": "Anthropic Language Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
+      "typeVersion": 1.1,
+      "position": [
+        -944,
+        416
+      ]
+    }
+  ],
+  "connections": {
+    "Job Application Form": {
+      "main": [
+        [
+          {
+            "node": "Workflow Configuration",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Workflow Configuration": {
+      "main": [
+        [
+          {
+            "node": "Store Raw Application Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Store Raw Application Data": {
+      "main": [
+        [
+          {
+            "node": "Route by Document Type",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route by Document Type": {
+      "main": [
+        [
+          {
+            "node": "Extract from PDF",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Extract from Image",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract from PDF": {
+      "main": [
+        [
+          {
+            "node": "AI Verification Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract from Image": {
+      "main": [
+        [
+          {
+            "node": "AI Verification Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Verification Agent": {
+      "main": [
+        [
+          {
+            "node": "Check Verification Status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verification Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "AI Verification Agent",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Verification Status": {
+      "main": [
+        [
+          {
+            "node": "Store Verified Users",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Store Rejected Applications",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Store Verified Users": {
+      "main": [
+        [
+          {
+            "node": "Send Approval Email",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Notify Admin Team",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Store Rejected Applications": {
+      "main": [
+        [
+          {
+            "node": "Send Rejection Email",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Notify Admin Team",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Job Posting API": {
+      "main": [
+        [
+          {
+            "node": "Format Job Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Job Data": {
+      "main": [
+        [
+          {
+            "node": "Store Job Listings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Media Upload API": {
+      "main": [
+        [
+          {
+            "node": "Validate Media File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Media File": {
+      "main": [
+        [
+          {
+            "node": "Store Media Metadata",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Store Media Metadata": {
+      "main": [
+        [
+          {
+            "node": "Notify Media Recipient",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Anthropic Language Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Verification Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "meta": {
+    "instanceId": "e76276a29a90a8fa88a1673385d020643915f6c76166243e6f2985e630160813"
+  }
+}
