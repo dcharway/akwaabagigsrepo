@@ -2,11 +2,17 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../providers/jobs_provider.dart';
 import '../providers/auth_provider.dart';
+import '../providers/notifications_provider.dart';
 import '../models/job.dart';
 import '../widgets/job_card.dart';
 import 'job_details_screen.dart';
 import 'chat_list_screen.dart';
 import 'profile_screen.dart';
+import 'notifications_screen.dart';
+import 'post_gig_screen.dart';
+import 'my_gigs_screen.dart';
+import 'my_applications_screen.dart';
+import 'saved_gigs_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -24,6 +30,7 @@ class _HomeScreenState extends State<HomeScreen> {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       context.read<JobsProvider>().loadJobs();
+      context.read<NotificationsProvider>().connect();
     });
   }
 
@@ -35,6 +42,9 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final authProvider = context.watch<AuthProvider>();
+    final notifProvider = context.watch<NotificationsProvider>();
+
     return Scaffold(
       appBar: AppBar(
         title: const Text(
@@ -44,15 +54,90 @@ class _HomeScreenState extends State<HomeScreen> {
         backgroundColor: Theme.of(context).colorScheme.primary,
         foregroundColor: Theme.of(context).colorScheme.onPrimary,
         elevation: 0,
+        actions: [
+          if (authProvider.isAuthenticated) ...[
+            IconButton(
+              icon: const Icon(Icons.bookmark_border),
+              onPressed: () => Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const SavedGigsScreen()),
+              ),
+              tooltip: 'Saved Gigs',
+            ),
+            PopupMenuButton<String>(
+              icon: const Icon(Icons.more_vert),
+              onSelected: (value) {
+                switch (value) {
+                  case 'my_gigs':
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                          builder: (_) => const MyGigsScreen()),
+                    );
+                    break;
+                  case 'my_applications':
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                          builder: (_) =>
+                              const MyApplicationsScreen()),
+                    );
+                    break;
+                }
+              },
+              itemBuilder: (context) => [
+                const PopupMenuItem(
+                  value: 'my_gigs',
+                  child: Row(
+                    children: [
+                      Icon(Icons.work_history_outlined),
+                      SizedBox(width: 8),
+                      Text('My Posted Gigs'),
+                    ],
+                  ),
+                ),
+                const PopupMenuItem(
+                  value: 'my_applications',
+                  child: Row(
+                    children: [
+                      Icon(Icons.assignment_outlined),
+                      SizedBox(width: 8),
+                      Text('My Applications'),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ],
       ),
       body: IndexedStack(
         index: _currentIndex,
         children: [
           _buildJobsTab(),
           const ChatListScreen(),
+          const NotificationsScreen(),
           const ProfileScreen(),
         ],
       ),
+      floatingActionButton: authProvider.isAuthenticated && _currentIndex == 0
+          ? FloatingActionButton.extended(
+              onPressed: () async {
+                final posted = await Navigator.push<bool>(
+                  context,
+                  MaterialPageRoute(
+                      builder: (_) => const PostGigScreen()),
+                );
+                if (posted == true) {
+                  if (context.mounted) {
+                    context.read<JobsProvider>().loadJobs();
+                  }
+                }
+              },
+              icon: const Icon(Icons.add),
+              label: const Text('Post Gig'),
+            )
+          : null,
       bottomNavigationBar: NavigationBar(
         selectedIndex: _currentIndex,
         onDestinationSelected: (index) {
@@ -60,18 +145,31 @@ class _HomeScreenState extends State<HomeScreen> {
             _currentIndex = index;
           });
         },
-        destinations: const [
-          NavigationDestination(
+        destinations: [
+          const NavigationDestination(
             icon: Icon(Icons.work_outline),
             selectedIcon: Icon(Icons.work),
             label: 'Gigs',
           ),
-          NavigationDestination(
+          const NavigationDestination(
             icon: Icon(Icons.chat_bubble_outline),
             selectedIcon: Icon(Icons.chat_bubble),
             label: 'Messages',
           ),
           NavigationDestination(
+            icon: Badge(
+              isLabelVisible: notifProvider.unreadCount > 0,
+              label: Text('${notifProvider.unreadCount}'),
+              child: const Icon(Icons.notifications_outlined),
+            ),
+            selectedIcon: Badge(
+              isLabelVisible: notifProvider.unreadCount > 0,
+              label: Text('${notifProvider.unreadCount}'),
+              child: const Icon(Icons.notifications),
+            ),
+            label: 'Alerts',
+          ),
+          const NavigationDestination(
             icon: Icon(Icons.person_outline),
             selectedIcon: Icon(Icons.person),
             label: 'Profile',
@@ -163,9 +261,13 @@ class _HomeScreenState extends State<HomeScreen> {
                         const SizedBox(height: 8),
                         Text(
                           'Try adjusting your filters',
-                          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                            color: Theme.of(context).colorScheme.outline,
-                          ),
+                          style: Theme.of(context)
+                              .textTheme
+                              .bodyMedium
+                              ?.copyWith(
+                                color:
+                                    Theme.of(context).colorScheme.outline,
+                              ),
                         ),
                       ],
                     ),
