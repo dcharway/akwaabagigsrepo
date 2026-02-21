@@ -8,40 +8,85 @@ import '../services/api_service.dart';
 import 'chat_screen.dart';
 import 'apply_screen.dart';
 
-class JobDetailsScreen extends StatelessWidget {
+class JobDetailsScreen extends StatefulWidget {
   final Job job;
 
   const JobDetailsScreen({super.key, required this.job});
 
   @override
+  State<JobDetailsScreen> createState() => _JobDetailsScreenState();
+}
+
+class _JobDetailsScreenState extends State<JobDetailsScreen> {
+  bool _isSaved = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _checkSaved();
+  }
+
+  Future<void> _checkSaved() async {
+    final saved = await ApiService.isJobSaved(widget.job.id);
+    if (mounted) setState(() => _isSaved = saved);
+  }
+
+  Future<void> _toggleSave() async {
+    if (_isSaved) {
+      await ApiService.unsaveJob(widget.job.id);
+    } else {
+      await ApiService.saveJob(widget.job.id);
+    }
+    if (mounted) {
+      setState(() => _isSaved = !_isSaved);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(_isSaved ? 'Gig saved' : 'Gig unsaved'),
+          duration: const Duration(seconds: 1),
+        ),
+      );
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
     final dateFormat = DateFormat('MMM d, yyyy');
-    
+
     return Scaffold(
       appBar: AppBar(
         title: const Text('Gig Details'),
         backgroundColor: Theme.of(context).colorScheme.primary,
         foregroundColor: Theme.of(context).colorScheme.onPrimary,
+        actions: [
+          IconButton(
+            icon: Icon(_isSaved ? Icons.bookmark : Icons.bookmark_border),
+            onPressed: _toggleSave,
+            tooltip: _isSaved ? 'Unsave' : 'Save',
+          ),
+        ],
       ),
       body: SingleChildScrollView(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            if (job.gigImages.isNotEmpty)
+            if (widget.job.gigImages.isNotEmpty)
               SizedBox(
                 height: 200,
                 child: PageView.builder(
-                  itemCount: job.gigImages.length,
+                  itemCount: widget.job.gigImages.length,
                   itemBuilder: (context, index) {
                     return CachedNetworkImage(
-                      imageUrl: job.gigImages[index],
+                      imageUrl: widget.job.gigImages[index],
                       fit: BoxFit.cover,
                       placeholder: (context, url) => const Center(
                         child: CircularProgressIndicator(),
                       ),
                       errorWidget: (context, url, error) => Container(
-                        color: Theme.of(context).colorScheme.surfaceContainerHighest,
-                        child: const Icon(Icons.image_not_supported, size: 48),
+                        color: Theme.of(context)
+                            .colorScheme
+                            .surfaceContainerHighest,
+                        child: const Icon(Icons.image_not_supported,
+                            size: 48),
                       ),
                     );
                   },
@@ -53,10 +98,11 @@ class JobDetailsScreen extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    job.title,
-                    style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                      fontWeight: FontWeight.bold,
-                    ),
+                    widget.job.title,
+                    style:
+                        Theme.of(context).textTheme.headlineSmall?.copyWith(
+                              fontWeight: FontWeight.bold,
+                            ),
                   ),
                   const SizedBox(height: 8),
                   Row(
@@ -68,10 +114,12 @@ class JobDetailsScreen extends StatelessWidget {
                       ),
                       const SizedBox(width: 4),
                       Text(
-                        job.company,
-                        style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                          color: Theme.of(context).colorScheme.primary,
-                        ),
+                        widget.job.company,
+                        style:
+                            Theme.of(context).textTheme.bodyLarge?.copyWith(
+                                  color:
+                                      Theme.of(context).colorScheme.primary,
+                                ),
                       ),
                     ],
                   ),
@@ -79,65 +127,80 @@ class JobDetailsScreen extends StatelessWidget {
                   _buildInfoRow(
                     context,
                     Icons.location_on_outlined,
-                    job.location,
+                    widget.job.location,
                   ),
                   const SizedBox(height: 8),
                   _buildInfoRow(
                     context,
                     Icons.attach_money,
-                    job.salary,
+                    widget.job.salary,
                   ),
                   const SizedBox(height: 8),
                   _buildInfoRow(
                     context,
                     Icons.work_outline,
-                    _formatEmploymentType(job.employmentType),
+                    _formatEmploymentType(widget.job.employmentType),
                   ),
                   const SizedBox(height: 8),
                   _buildInfoRow(
                     context,
                     Icons.calendar_today_outlined,
-                    'Posted ${dateFormat.format(job.postedDate)}',
+                    'Posted ${dateFormat.format(widget.job.postedDate)}',
                   ),
-                  if (job.category != null) ...[
+                  if (widget.job.category != null) ...[
                     const SizedBox(height: 8),
                     _buildInfoRow(
                       context,
                       Icons.category_outlined,
-                      job.category!,
+                      widget.job.category!,
+                    ),
+                  ],
+                  if (widget.job.locationRange != null) ...[
+                    const SizedBox(height: 8),
+                    _buildInfoRow(
+                      context,
+                      Icons.radar,
+                      widget.job.locationRange == 'any'
+                          ? 'Any distance'
+                          : '${widget.job.locationRange} km range',
                     ),
                   ],
                   const SizedBox(height: 24),
                   Text(
                     'Description',
-                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.bold,
-                    ),
+                    style:
+                        Theme.of(context).textTheme.titleMedium?.copyWith(
+                              fontWeight: FontWeight.bold,
+                            ),
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    job.description,
+                    widget.job.description,
                     style: Theme.of(context).textTheme.bodyMedium,
                   ),
-                  if (job.requirements.isNotEmpty) ...[
+                  if (widget.job.requirements.isNotEmpty) ...[
                     const SizedBox(height: 24),
                     Text(
                       'Requirements',
-                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.bold,
-                      ),
+                      style: Theme.of(context)
+                          .textTheme
+                          .titleMedium
+                          ?.copyWith(
+                            fontWeight: FontWeight.bold,
+                          ),
                     ),
                     const SizedBox(height: 8),
-                    ...job.requirements.map((req) => Padding(
-                      padding: const EdgeInsets.only(bottom: 4),
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const Text('• '),
-                          Expanded(child: Text(req)),
-                        ],
-                      ),
-                    )),
+                    ...widget.job.requirements.map((req) => Padding(
+                          padding: const EdgeInsets.only(bottom: 4),
+                          child: Row(
+                            crossAxisAlignment:
+                                CrossAxisAlignment.start,
+                            children: [
+                              const Text('• '),
+                              Expanded(child: Text(req)),
+                            ],
+                          ),
+                        )),
                   ],
                 ],
               ),
@@ -207,6 +270,8 @@ class JobDetailsScreen extends StatelessWidget {
         return 'Contract';
       case 'temporary':
         return 'Temporary';
+      case 'remote':
+        return 'Remote';
       default:
         return type;
     }
@@ -214,7 +279,7 @@ class JobDetailsScreen extends StatelessWidget {
 
   void _startChat(BuildContext context) async {
     final authProvider = context.read<AuthProvider>();
-    
+
     if (!authProvider.isAuthenticated) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
@@ -226,9 +291,9 @@ class JobDetailsScreen extends StatelessWidget {
 
     try {
       final conversation = await ApiService.createConversation(
-        jobId: job.id,
-        posterId: job.posterId,
-        posterName: job.postedBy,
+        jobId: widget.job.id,
+        posterId: widget.job.posterId,
+        posterName: widget.job.postedBy,
       );
 
       if (context.mounted) {
@@ -237,8 +302,8 @@ class JobDetailsScreen extends StatelessWidget {
           MaterialPageRoute(
             builder: (context) => ChatScreen(
               conversationId: conversation.id,
-              otherPartyName: job.postedBy,
-              jobTitle: job.title,
+              otherPartyName: widget.job.postedBy,
+              jobTitle: widget.job.title,
             ),
           ),
         );
@@ -247,7 +312,8 @@ class JobDetailsScreen extends StatelessWidget {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(e.toString().replaceAll('Exception: ', '')),
+            content:
+                Text(e.toString().replaceAll('Exception: ', '')),
             backgroundColor: Theme.of(context).colorScheme.error,
           ),
         );
@@ -259,7 +325,7 @@ class JobDetailsScreen extends StatelessWidget {
     Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (context) => ApplyScreen(job: job),
+        builder: (context) => ApplyScreen(job: widget.job),
       ),
     );
   }

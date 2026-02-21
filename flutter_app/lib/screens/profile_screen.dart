@@ -5,6 +5,10 @@ import '../providers/auth_provider.dart';
 import '../models/gig_seeker.dart';
 import '../models/gig_poster.dart';
 import '../services/api_service.dart';
+import 'edit_seeker_profile_screen.dart';
+import 'edit_poster_profile_screen.dart';
+import 'verification_screen.dart';
+import 'seeker_ratings_screen.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -61,14 +65,57 @@ class _ProfileScreenState extends State<ProfileScreen> {
           children: [
             _buildUserCard(context, authProvider),
             const SizedBox(height: 24),
+
+            // Seeker profile
             if (_seekerProfile != null) ...[
               _buildSeekerCard(context),
               const SizedBox(height: 16),
+            ] else ...[
+              _buildCreateProfileCard(
+                context,
+                icon: Icons.person_search,
+                title: 'Gig Seeker Profile',
+                subtitle:
+                    'Create a seeker profile to apply for gigs and chat with posters',
+                onTap: () async {
+                  final created = await Navigator.push<bool>(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) =>
+                          const EditSeekerProfileScreen(),
+                    ),
+                  );
+                  if (created == true) _loadProfiles();
+                },
+              ),
+              const SizedBox(height: 16),
             ],
+
+            // Poster profile
             if (_posterProfile != null) ...[
               _buildPosterCard(context),
               const SizedBox(height: 16),
+            ] else ...[
+              _buildCreateProfileCard(
+                context,
+                icon: Icons.business,
+                title: 'Gig Poster Profile',
+                subtitle:
+                    'Create a poster profile to post gigs and hire workers',
+                onTap: () async {
+                  final created = await Navigator.push<bool>(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) =>
+                          const EditPosterProfileScreen(),
+                    ),
+                  );
+                  if (created == true) _loadProfiles();
+                },
+              ),
+              const SizedBox(height: 16),
             ],
+
             _buildOptionsSection(context, authProvider),
           ],
         ),
@@ -98,8 +145,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
             Text(
               'Connect with verified employers and find your next opportunity',
               style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                color: Theme.of(context).colorScheme.outline,
-              ),
+                    color: Theme.of(context).colorScheme.outline,
+                  ),
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 32),
@@ -142,7 +189,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       style: TextStyle(
                         fontSize: 24,
                         fontWeight: FontWeight.bold,
-                        color: Theme.of(context).colorScheme.onPrimaryContainer,
+                        color:
+                            Theme.of(context).colorScheme.onPrimaryContainer,
                       ),
                     )
                   : null,
@@ -155,15 +203,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   Text(
                     user.fullName,
                     style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                      fontWeight: FontWeight.bold,
-                    ),
+                          fontWeight: FontWeight.bold,
+                        ),
                   ),
                   const SizedBox(height: 4),
                   Text(
                     user.email,
                     style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                      color: Theme.of(context).colorScheme.outline,
-                    ),
+                          color: Theme.of(context).colorScheme.outline,
+                        ),
                   ),
                 ],
               ),
@@ -193,8 +241,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 Text(
                   'Gig Seeker Profile',
                   style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.bold,
-                  ),
+                        fontWeight: FontWeight.bold,
+                      ),
                 ),
                 const Spacer(),
                 _buildStatusBadge(context, seeker.verificationStatus),
@@ -210,19 +258,66 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 padding: const EdgeInsets.only(top: 8),
                 child: Row(
                   children: [
-                    Icon(
-                      Icons.chat,
-                      size: 16,
-                      color: Colors.green,
-                    ),
+                    const Icon(Icons.chat, size: 16, color: Colors.green),
                     const SizedBox(width: 8),
-                    Text(
+                    const Text(
                       'Chat enabled',
                       style: TextStyle(color: Colors.green),
                     ),
                   ],
                 ),
               ),
+            if (seeker.rejectionReason != null) ...[
+              const SizedBox(height: 8),
+              Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: Colors.red.shade50,
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Text(
+                  'Rejected: ${seeker.rejectionReason}',
+                  style: TextStyle(fontSize: 12, color: Colors.red.shade700),
+                ),
+              ),
+            ],
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: () async {
+                      final updated = await Navigator.push<bool>(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => EditSeekerProfileScreen(
+                              profile: seeker),
+                        ),
+                      );
+                      if (updated == true) _loadProfiles();
+                    },
+                    icon: const Icon(Icons.edit, size: 16),
+                    label: const Text('Edit'),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => SeekerRatingsScreen(
+                          email: seeker.email,
+                          name: seeker.fullName,
+                        ),
+                      ),
+                    ),
+                    icon: const Icon(Icons.star_outline, size: 16),
+                    label: const Text('Ratings'),
+                  ),
+                ),
+              ],
+            ),
           ],
         ),
       ),
@@ -248,8 +343,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 Text(
                   'Gig Poster Profile',
                   style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.bold,
-                  ),
+                        fontWeight: FontWeight.bold,
+                      ),
                 ),
                 const Spacer(),
                 _buildStatusBadge(context, poster.verificationStatus),
@@ -258,11 +353,125 @@ class _ProfileScreenState extends State<ProfileScreen> {
             const Divider(height: 24),
             _buildProfileRow(context, Icons.business, poster.businessName),
             if (poster.businessDescription != null)
-              _buildProfileRow(context, Icons.description, poster.businessDescription!),
+              _buildProfileRow(
+                  context, Icons.description, poster.businessDescription!),
             _buildProfileRow(context, Icons.email, poster.contactEmail),
             _buildProfileRow(context, Icons.phone, poster.contactPhone),
             _buildProfileRow(context, Icons.location_on, poster.location),
+            if (poster.rejectionReason != null) ...[
+              const SizedBox(height: 8),
+              Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: Colors.red.shade50,
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Text(
+                  'Rejected: ${poster.rejectionReason}',
+                  style: TextStyle(fontSize: 12, color: Colors.red.shade700),
+                ),
+              ),
+            ],
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: () async {
+                      final updated = await Navigator.push<bool>(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => EditPosterProfileScreen(
+                              profile: poster),
+                        ),
+                      );
+                      if (updated == true) _loadProfiles();
+                    },
+                    icon: const Icon(Icons.edit, size: 16),
+                    label: const Text('Edit'),
+                  ),
+                ),
+                if (!poster.isVerified && !poster.isPending) ...[
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: FilledButton.icon(
+                      onPressed: () async {
+                        final submitted = await Navigator.push<bool>(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => const VerificationScreen(),
+                          ),
+                        );
+                        if (submitted == true) _loadProfiles();
+                      },
+                      icon: const Icon(Icons.verified_outlined, size: 16),
+                      label: const Text('Verify'),
+                    ),
+                  ),
+                ],
+              ],
+            ),
           ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildCreateProfileCard(
+    BuildContext context, {
+    required IconData icon,
+    required String title,
+    required String subtitle,
+    required VoidCallback onTap,
+  }) {
+    return Card(
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(12),
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: Theme.of(context)
+                      .colorScheme
+                      .primaryContainer
+                      .withOpacity(0.5),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Icon(icon,
+                    color: Theme.of(context).colorScheme.primary),
+              ),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: Theme.of(context)
+                          .textTheme
+                          .titleMedium
+                          ?.copyWith(fontWeight: FontWeight.bold),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      subtitle,
+                      style:
+                          Theme.of(context).textTheme.bodySmall?.copyWith(
+                                color:
+                                    Theme.of(context).colorScheme.outline,
+                              ),
+                    ),
+                  ],
+                ),
+              ),
+              Icon(Icons.add_circle_outline,
+                  color: Theme.of(context).colorScheme.primary),
+            ],
+          ),
         ),
       ),
     );
@@ -341,8 +550,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
         Text(
           'Settings',
           style: Theme.of(context).textTheme.titleMedium?.copyWith(
-            fontWeight: FontWeight.bold,
-          ),
+                fontWeight: FontWeight.bold,
+              ),
         ),
         const SizedBox(height: 12),
         Card(
@@ -352,14 +561,46 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 leading: const Icon(Icons.help_outline),
                 title: const Text('Help & Support'),
                 trailing: const Icon(Icons.chevron_right),
-                onTap: () {},
+                onTap: () {
+                  showDialog(
+                    context: context,
+                    builder: (context) => AlertDialog(
+                      title: const Text('Help & Support'),
+                      content: const Text(
+                        'For help, contact us at support@akwaabagigs.com or visit our website.',
+                      ),
+                      actions: [
+                        TextButton(
+                          onPressed: () => Navigator.pop(context),
+                          child: const Text('OK'),
+                        ),
+                      ],
+                    ),
+                  );
+                },
               ),
               const Divider(height: 1),
               ListTile(
                 leading: const Icon(Icons.info_outline),
                 title: const Text('About Akwaaba Gigs'),
                 trailing: const Icon(Icons.chevron_right),
-                onTap: () {},
+                onTap: () {
+                  showDialog(
+                    context: context,
+                    builder: (context) => AlertDialog(
+                      title: const Text('About Akwaaba Gigs'),
+                      content: const Text(
+                        'Akwaaba Gigs is a job marketplace platform connecting real people to real gigs in Ghana.\n\nVersion 1.0.0',
+                      ),
+                      actions: [
+                        TextButton(
+                          onPressed: () => Navigator.pop(context),
+                          child: const Text('OK'),
+                        ),
+                      ],
+                    ),
+                  );
+                },
               ),
               const Divider(height: 1),
               ListTile(
@@ -385,13 +626,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
   Future<void> _launchSignIn(BuildContext context) async {
     final baseUrl = ApiService.baseUrl;
     final loginUrl = Uri.parse('$baseUrl/api/login');
-    
+
     if (await canLaunchUrl(loginUrl)) {
       await launchUrl(loginUrl, mode: LaunchMode.externalApplication);
     }
   }
 
-  Future<void> _signOut(BuildContext context, AuthProvider authProvider) async {
+  Future<void> _signOut(
+      BuildContext context, AuthProvider authProvider) async {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
